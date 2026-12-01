@@ -15,13 +15,20 @@ STATUS_MAP = {
     "at risk": "At Risk", "atrisk": "At Risk", "failing": "At Risk",
     "not started": "Not Started", "pending": "Not Started", "new": "Not Started",
 }
+# অনেক রকম column name চিনবে (আপনার file-এর নাম যাই হোক)
 ALIASES = {
     "course": "subject", "class": "subject", "department": "subject", "category": "subject",
+    "area": "subject", "collector": "subject", "vehicle": "subject", "model": "subject",
     "level": "grade", "year": "grade",
     "credits": "credits_attempted", "total credits": "credits_attempted", "total": "credits_attempted",
+    "credit": "credits_attempted", "amount": "credits_attempted", "invoice": "credits_attempted",
+    "invoice amount": "credits_attempted", "total amount": "credits_attempted",
+    "credit amount": "credits_attempted", "billing": "credits_attempted", "due": "credits_attempted",
     "earned": "credits_recovered", "credits earned": "credits_recovered", "collected": "credits_recovered",
+    "collection": "credits_recovered", "paid": "credits_recovered", "paid amount": "credits_recovered",
+    "received": "credits_recovered", "recovery": "credits_recovered", "recovered amount": "credits_recovered",
     "enrolled": "date", "enrolled date": "date", "month": "date", "report date": "date",
-    "period": "date", "start date": "date",
+    "period": "date", "start date": "date", "due date": "date", "invoice date": "date",
     "last active": "last_activity", "updated": "last_activity", "last updated": "last_activity",
 }
 OVERDUE_ORDER = ["1 OD", "2 OD", "3 OD", "4 OD", "5 OD", "6 OD", "7 OD", "8+ OD"]
@@ -100,9 +107,11 @@ def sample_data() -> pd.DataFrame:
 
 st.sidebar.title("Credit Recovery")
 uploaded = st.sidebar.file_uploader("Upload your Excel / CSV file", type=["xlsx", "xls", "csv"])
+detected_cols = []
 if uploaded is not None:
     try:
         raw = pd.read_excel(uploaded) if uploaded.name.lower().endswith((".xlsx", ".xls")) else pd.read_csv(uploaded)
+        detected_cols = [str(c) for c in raw.columns]
         df = add_derived(clean(raw))
         st.sidebar.success(f"{len(df)} rows loaded")
     except Exception as e:
@@ -114,6 +123,8 @@ else:
 
 if len(df) == 0:
     st.error("No valid rows found — your file needs credits_attempted / credits_recovered columns.")
+    if detected_cols:
+        st.info(f"Columns found in your file: {detected_cols}")
     st.stop()
 
 has_status = "status" in df.columns and df["status"].notna().any()
