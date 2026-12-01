@@ -129,17 +129,9 @@ has_status = "status" in df.columns and df["status"].notna().any()
 
 st.title("Credit Recovery Dashboard")
 
-today = date.today()
-lo = df["date"].min().date() if has_dates else today - timedelta(days=365)
-
-kpi_slot = st.empty()
-
+# ── Filters (শুধু Status / Aging Bucket / Risk Level) ───────────────────────
+statuses, aging, risks = [], [], []
 specs = []
-if has_dates:
-    specs.append("date")
-specs.append("subject")
-if df["grade"].notna().any():
-    specs.append("grade")
 if has_status:
     specs.append("status")
 if has_dates:
@@ -147,43 +139,21 @@ if has_dates:
 if has_status or has_dates:
     specs.append("risk")
 
-with st.container(border=True):
-    col_objs = st.columns(len(specs))
-    widgets = {}
-    for col, spec in zip(col_objs, specs):
-        with col:
-            if spec == "date":
-                widgets["window"] = st.date_input("Date window",
-                                                  value=(today - timedelta(days=90), today),
-                                                  min_value=lo, max_value=today)
-            elif spec == "subject":
-                widgets["subjects"] = st.multiselect("Subject", sorted(df["subject"].dropna().unique()))
-            elif spec == "grade":
-                widgets["grades"] = st.multiselect("Grade", sorted(df["grade"].dropna().unique()))
-            elif spec == "status":
-                widgets["statuses"] = st.multiselect("Status", list(STATUS_COLORS))
-            elif spec == "aging":
-                widgets["aging"] = st.multiselect("Aging Bucket", AGING_ORDER)
-            elif spec == "risk":
-                widgets["risks"] = st.multiselect("Risk Level", RISK_ORDER)
-
-window = widgets.get("window")
-subjects = widgets.get("subjects", [])
-grades = widgets.get("grades", [])
-statuses = widgets.get("statuses", [])
-aging = widgets.get("aging", [])
-risks = widgets.get("risks", [])
+if specs:
+    with st.container(border=True):
+        col_objs = st.columns(len(specs))
+        for col, spec in zip(col_objs, specs):
+            with col:
+                if spec == "status":
+                    statuses = st.multiselect("Status", list(STATUS_COLORS))
+                elif spec == "aging":
+                    aging = st.multiselect("Aging Bucket", AGING_ORDER)
+                elif spec == "risk":
+                    risks = st.multiselect("Risk Level", RISK_ORDER)
 
 
 def apply_filters(data):
     v = data
-    if window:
-        start, end = (window[0], window[1]) if len(window) == 2 else (window[0], window[0])
-        v = v[(v["date"] >= pd.Timestamp(start)) & (v["date"] < pd.Timestamp(end) + pd.Timedelta(days=1))]
-    if subjects:
-        v = v[v["subject"].isin(subjects)]
-    if grades:
-        v = v[v["grade"].isin(grades)]
     if statuses:
         v = v[v["status"].isin(statuses)]
     if aging:
@@ -215,9 +185,8 @@ cards = "".join([
     kpi_card("Total Credits Recovered", f"{rec:.1f}", "#17a398"),
     kpi_card("Total Credits Outstanding", f"{out:.1f}", "#843c39"),
 ])
-with kpi_slot.container():
-    st.markdown(f'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;">{cards}</div>',
-                unsafe_allow_html=True)
+st.markdown(f'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;">{cards}</div>',
+            unsafe_allow_html=True)
 
 if len(view) == 0:
     st.info("No rows match the current filters.")
