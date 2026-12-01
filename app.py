@@ -1,3 +1,5 @@
+# Collection Dashboard (single file)
+# Credit Recovery Monitoring — Excel/CSV upload করে auto-calculate করে
 import random
 from datetime import date, timedelta
 
