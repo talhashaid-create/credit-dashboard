@@ -222,13 +222,17 @@ for col, spec in zip(cols, chart_specs):
             st.plotly_chart(style(fig), use_container_width=True)
         elif spec == "pie":
             st.subheader("Credits Recovered by Subject")
-            g = view.groupby("subject")["credits_recovered"].sum().reset_index()
-            g = g[g["credits_recovered"] > 0]
-            if len(g) > 0:
-                fig = px.pie(g, names="subject", values="credits_recovered", textinfo="percent")
-                st.plotly_chart(style(fig), use_container_width=True)
-            else:
-                st.info("No recovered credits to show.")
+            try:
+                g = view.groupby("subject")["credits_recovered"].sum().reset_index()
+                g["credits_recovered"] = pd.to_numeric(g["credits_recovered"], errors="coerce").fillna(0)
+                g = g[g["credits_recovered"] > 0].copy()
+                if len(g) > 0 and g["credits_recovered"].sum() > 0:
+                    fig = px.pie(g, names="subject", values="credits_recovered", textinfo="percent")
+                    st.plotly_chart(style(fig), use_container_width=True)
+                else:
+                    st.info("No recovered credits to show.")
+            except Exception as e:
+                st.warning(f"Could not render pie chart: {e}")
         elif spec == "grade":
             st.subheader("Credits Recovered by Grade")
             v = view.copy()
@@ -240,20 +244,23 @@ for col, spec in zip(cols, chart_specs):
             st.plotly_chart(style(fig), use_container_width=True)
         elif spec == "overdue":
             st.subheader("Number of Overdue Parties")
-            g = view[view["overdue_bucket"] != "0"]["overdue_bucket"].value_counts().reset_index()
-            g.columns = ["bucket", "count"]
-            g["bucket"] = pd.Categorical(g["bucket"], categories=OVERDUE_ORDER, ordered=True)
-            g = g.dropna(subset=["bucket"]).sort_values("bucket")
-            if len(g) > 0:
-                fig = px.pie(g, names="bucket", values="count", hole=0.6, textinfo="percent",
-                             color="bucket",
-                             color_discrete_map={"1 OD": TEAL, "2 OD": "#2ecc71", "3 OD": YELLOW, "4 OD": "#e67e22",
-                                                 "5 OD": RED, "6 OD": "#c0392b", "7 OD": "#8e44ad", "8+ OD": DARK})
-                fig.add_annotation(text=str(int(g["count"].sum())), x=0.5, y=0.5, xref="paper", yref="paper",
-                                   showarrow=False, font_size=18)
-                st.plotly_chart(style(fig), use_container_width=True)
-            else:
-                st.info("No overdue parties.")
+            try:
+                g = view[view["overdue_bucket"] != "0"]["overdue_bucket"].value_counts().reset_index()
+                g.columns = ["bucket", "count"]
+                g["bucket"] = pd.Categorical(g["bucket"], categories=OVERDUE_ORDER, ordered=True)
+                g = g.dropna(subset=["bucket"]).sort_values("bucket")
+                if len(g) > 0:
+                    fig = px.pie(g, names="bucket", values="count", hole=0.6, textinfo="percent",
+                                 color="bucket",
+                                 color_discrete_map={"1 OD": TEAL, "2 OD": "#2ecc71", "3 OD": YELLOW, "4 OD": "#e67e22",
+                                                     "5 OD": RED, "6 OD": "#c0392b", "7 OD": "#8e44ad", "8+ OD": DARK})
+                    fig.add_annotation(text=str(int(g["count"].sum())), x=0.5, y=0.5, xref="paper", yref="paper",
+                                       showarrow=False, font_size=18)
+                    st.plotly_chart(style(fig), use_container_width=True)
+                else:
+                    st.info("No overdue parties.")
+            except Exception as e:
+                st.warning(f"Could not render overdue chart: {e}")
         elif spec == "risk":
             st.subheader("Entries by Risk Level")
             g = view["risk_level"].value_counts().reset_index()
